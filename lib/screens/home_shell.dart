@@ -21,17 +21,6 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _tabIndex = 0;
 
-  Future<void> _handleImport() async {
-    final count = await widget.controller.importFromDevice();
-    if (!mounted) return;
-    if (count > 0) {
-      setState(() => _tabIndex = 0);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Imported & indexed $count screenshot(s)')),
-      );
-    }
-  }
-
   void _openLocationInTimeline(String locationKey) {
     widget.controller
       ..clearFilters()
@@ -53,6 +42,13 @@ class _HomeShellState extends State<HomeShell> {
     setState(() => _tabIndex = 0);
   }
 
+  void _openAlbumInTimeline(String album) {
+    widget.controller
+      ..clearFilters()
+      ..setAlbumFilter(album);
+    setState(() => _tabIndex = 0);
+  }
+
   @override
   Widget build(BuildContext context) {
     final ctrl = widget.controller;
@@ -62,8 +58,22 @@ class _HomeShellState extends State<HomeShell> {
       listenable: ctrl,
       builder: (context, _) {
         if (ctrl.isLoading) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
+          return Scaffold(
+            body: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 14),
+                  Text(
+                    ctrl.isGallerySupported
+                        ? 'Scanning your gallery metadata...'
+                        : 'Loading organizer...',
+                    style: context.textStyles.bodySmall,
+                  ),
+                ],
+              ),
+            ),
           );
         }
 
@@ -77,30 +87,13 @@ class _HomeShellState extends State<HomeShell> {
             controller: ctrl,
             onOpenCategory: _openCategoryInTimeline,
             onOpenApp: _openAppInTimeline,
+            onOpenAlbum: _openAlbumInTimeline,
           ),
           ToolsScreen(controller: ctrl),
         ];
 
-        final fab = FloatingActionButton.extended(
-          onPressed: ctrl.isImporting ? null : _handleImport,
-          backgroundColor: context.tokens.accent,
-          foregroundColor: context.tokens.onAccent,
-          icon: ctrl.isImporting
-              ? SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: context.tokens.onAccent,
-                  ),
-                )
-              : const Icon(Icons.add_photo_alternate_outlined),
-          label: Text(ctrl.isImporting ? 'Reading...' : 'Import'),
-        );
-
         if (isWide) {
           return Scaffold(
-            floatingActionButton: fab,
             body: SafeArea(
               child: Row(
                 children: [
@@ -118,7 +111,7 @@ class _HomeShellState extends State<HomeShell> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
-                          Icons.photo_filter_outlined,
+                          Icons.photo_library_outlined,
                           color: context.tokens.onAccent,
                           size: 22,
                         ),
@@ -126,9 +119,9 @@ class _HomeShellState extends State<HomeShell> {
                     ),
                     destinations: const [
                       NavigationRailDestination(
-                        icon: Icon(Icons.grid_view_outlined),
-                        selectedIcon: Icon(Icons.grid_view_rounded),
-                        label: Text('Timeline'),
+                        icon: Icon(Icons.photo_library_outlined),
+                        selectedIcon: Icon(Icons.photo_library_rounded),
+                        label: Text('Gallery'),
                       ),
                       NavigationRailDestination(
                         icon: Icon(Icons.location_on_outlined),
@@ -158,7 +151,6 @@ class _HomeShellState extends State<HomeShell> {
         }
 
         return Scaffold(
-          floatingActionButton: ctrl.isSelectionMode ? null : fab,
           body: SafeArea(
             child: IndexedStack(index: _tabIndex, children: pages),
           ),
@@ -171,9 +163,9 @@ class _HomeShellState extends State<HomeShell> {
               onDestinationSelected: (i) => setState(() => _tabIndex = i),
               destinations: const [
                 NavigationDestination(
-                  icon: Icon(Icons.grid_view_outlined),
-                  selectedIcon: Icon(Icons.grid_view_rounded),
-                  label: 'Timeline',
+                  icon: Icon(Icons.photo_library_outlined),
+                  selectedIcon: Icon(Icons.photo_library_rounded),
+                  label: 'Gallery',
                 ),
                 NavigationDestination(
                   icon: Icon(Icons.location_on_outlined),

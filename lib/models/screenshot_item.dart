@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
+import 'package:photo_manager/photo_manager.dart';
 
 /// Categories used to automatically and manually organize screenshots.
 enum ScreenshotCategory {
@@ -297,6 +298,11 @@ class ScreenshotItem {
     this.sampleKind,
     this.rawMetadata = const {},
     this.imageBytes,
+    this.asset,
+    this.albumName,
+    this.relativePath,
+    this.isScreenshot = false,
+    this.metadataEnriched = false,
   });
 
   final String id;
@@ -327,6 +333,21 @@ class ScreenshotItem {
 
   /// In-memory bytes for real user-imported images (not stored in SharedPreferences).
   final Uint8List? imageBytes;
+
+  /// Live device gallery asset handle (`photo_manager`).
+  final AssetEntity? asset;
+
+  /// Device album name (e.g. `Screenshots`, `Camera`, `WhatsApp Images`).
+  final String? albumName;
+
+  /// Device folder relative path (e.g. `Pictures/Screenshots/`).
+  final String? relativePath;
+
+  /// Whether this item is detected as a screenshot.
+  final bool isScreenshot;
+
+  /// Whether full EXIF bytes have been parsed for this live gallery asset.
+  final bool metadataEnriched;
 
   bool get hasGps => location != null && location!.hasCoordinates;
   bool get hasLocation => location != null && location!.displayLabel.isNotEmpty;
@@ -400,6 +421,11 @@ class ScreenshotItem {
     String? sampleKind,
     Map<String, String>? rawMetadata,
     Uint8List? imageBytes,
+    AssetEntity? asset,
+    String? albumName,
+    String? relativePath,
+    bool? isScreenshot,
+    bool? metadataEnriched,
   }) {
     return ScreenshotItem(
       id: id ?? this.id,
@@ -428,6 +454,11 @@ class ScreenshotItem {
       sampleKind: sampleKind ?? this.sampleKind,
       rawMetadata: rawMetadata ?? this.rawMetadata,
       imageBytes: imageBytes ?? this.imageBytes,
+      asset: asset ?? this.asset,
+      albumName: albumName ?? this.albumName,
+      relativePath: relativePath ?? this.relativePath,
+      isScreenshot: isScreenshot ?? this.isScreenshot,
+      metadataEnriched: metadataEnriched ?? this.metadataEnriched,
     );
   }
 
@@ -457,6 +488,9 @@ class ScreenshotItem {
         'isFavorite': isFavorite,
         'isSample': isSample,
         'sampleKind': sampleKind,
+        'albumName': albumName,
+        'relativePath': relativePath,
+        'isScreenshot': isScreenshot,
         'rawMetadata': rawMetadata,
       };
 
@@ -494,6 +528,9 @@ class ScreenshotItem {
       isFavorite: (json['isFavorite'] as bool?) ?? false,
       isSample: (json['isSample'] as bool?) ?? false,
       sampleKind: json['sampleKind'] as String?,
+      albumName: json['albumName'] as String?,
+      relativePath: json['relativePath'] as String?,
+      isScreenshot: (json['isScreenshot'] as bool?) ?? false,
       rawMetadata: rawMap,
     );
   }

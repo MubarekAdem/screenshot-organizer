@@ -96,8 +96,8 @@ void main() {
     await tester.pumpWidget(ScreenshotOrganizerApp(controller: controller));
     await tester.pumpAndSettle();
 
-    // Timeline renders sample screenshots
-    expect(find.text('Screenshots'), findsOneWidget);
+    // Timeline renders sample gallery items
+    expect(find.text('Gallery'), findsWidgets);
     expect(find.text('Tomoca Coffee Receipt'), findsOneWidget);
 
     // Search filters accurately

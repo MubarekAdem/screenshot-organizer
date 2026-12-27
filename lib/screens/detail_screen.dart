@@ -30,6 +30,14 @@ class _DetailScreenState extends State<DetailScreen> {
   String? _loadedNotesId;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      widget.controller.ensureEnriched(widget.itemId);
+    });
+  }
+
+  @override
   void dispose() {
     _notesController.dispose();
     _tagController.dispose();
@@ -253,7 +261,11 @@ class _DetailScreenState extends State<DetailScreen> {
                   maxScale: 4.0,
                   child: Hero(
                     tag: 'screenshot_${item.id}',
-                    child: ScreenshotArtwork(item: item, fit: BoxFit.contain),
+                    child: ScreenshotArtwork(
+                      item: item,
+                      fit: BoxFit.contain,
+                      highRes: true,
+                    ),
                   ),
                 ),
               ),
@@ -433,6 +445,10 @@ class _DetailScreenState extends State<DetailScreen> {
               icon: Icons.devices_outlined,
               rows: [
                 _InfoRow('Device', item.deviceLabel),
+                if (item.albumName != null && item.albumName!.isNotEmpty)
+                  _InfoRow('Album', item.albumName!),
+                if (item.relativePath != null && item.relativePath!.isNotEmpty)
+                  _InfoRow('Folder', item.relativePath!, mono: true),
                 if (item.software != null) _InfoRow('OS / Software', item.software!),
                 _InfoRow('Source app', item.sourceApp ?? 'Not detected'),
                 _InfoRow('Resolution', '${item.resolutionLabel} (${item.aspectRatioLabel})'),

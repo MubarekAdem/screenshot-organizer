@@ -12,11 +12,13 @@ class OrganizeScreen extends StatelessWidget {
     required this.controller,
     required this.onOpenCategory,
     required this.onOpenApp,
+    required this.onOpenAlbum,
   });
 
   final OrganizerController controller;
   final ValueChanged<ScreenshotCategory> onOpenCategory;
   final ValueChanged<String> onOpenApp;
+  final ValueChanged<String> onOpenAlbum;
 
   @override
   Widget build(BuildContext context) {
@@ -190,6 +192,25 @@ class OrganizeScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 22),
+
+              // Device Albums
+              if (controller.albumCounts.isNotEmpty) ...[
+                Text('Device Albums', style: context.textStyles.titleMedium),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final entry in controller.albumCounts.entries)
+                      ActionChip(
+                        avatar: const Icon(Icons.photo_album_outlined, size: 16),
+                        label: Text('${entry.key} (${entry.value})'),
+                        onPressed: () => onOpenAlbum(entry.key),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 22),
+              ],
 
               // Categories
               Text('Categories', style: context.textStyles.titleMedium),
