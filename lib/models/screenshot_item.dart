@@ -303,6 +303,8 @@ class ScreenshotItem {
     this.relativePath,
     this.isScreenshot = false,
     this.metadataEnriched = false,
+    this.sourceUrl,
+    this.namingPattern,
   });
 
   final String id;
@@ -348,6 +350,12 @@ class ScreenshotItem {
 
   /// Whether full EXIF bytes have been parsed for this live gallery asset.
   final bool metadataEnriched;
+
+  /// Optional webpage URL embedded in screenshot metadata (e.g. Samsung "Captured from").
+  final String? sourceUrl;
+
+  /// Detected phone screenshot naming convention (e.g. `Samsung One UI`, `Xiaomi / HyperOS`).
+  final String? namingPattern;
 
   bool get hasGps => location != null && location!.hasCoordinates;
   bool get hasLocation => location != null && location!.displayLabel.isNotEmpty;
@@ -426,6 +434,8 @@ class ScreenshotItem {
     String? relativePath,
     bool? isScreenshot,
     bool? metadataEnriched,
+    String? sourceUrl,
+    String? namingPattern,
   }) {
     return ScreenshotItem(
       id: id ?? this.id,
@@ -459,6 +469,8 @@ class ScreenshotItem {
       relativePath: relativePath ?? this.relativePath,
       isScreenshot: isScreenshot ?? this.isScreenshot,
       metadataEnriched: metadataEnriched ?? this.metadataEnriched,
+      sourceUrl: sourceUrl ?? this.sourceUrl,
+      namingPattern: namingPattern ?? this.namingPattern,
     );
   }
 
@@ -491,6 +503,8 @@ class ScreenshotItem {
         'albumName': albumName,
         'relativePath': relativePath,
         'isScreenshot': isScreenshot,
+        'sourceUrl': sourceUrl,
+        'namingPattern': namingPattern,
         'rawMetadata': rawMetadata,
       };
 
@@ -531,6 +545,8 @@ class ScreenshotItem {
       albumName: json['albumName'] as String?,
       relativePath: json['relativePath'] as String?,
       isScreenshot: (json['isScreenshot'] as bool?) ?? false,
+      sourceUrl: json['sourceUrl'] as String?,
+      namingPattern: json['namingPattern'] as String?,
       rawMetadata: rawMap,
     );
   }

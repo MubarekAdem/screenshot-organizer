@@ -12,22 +12,84 @@ void main() {
   });
 
   group('MetadataParser', () {
-    test('parses Android compact screenshot filename and app name', () {
+    test('parses user Samsung One UI screenshot format', () {
       final info = MetadataParser.parseFilename(
-        'Screenshot_20261226-094218_Chrome.png',
+        'Screenshot_20261218_081944_YouTube.jpg',
       );
-      expect(info.dateTime, DateTime(2026, 12, 26, 9, 42, 18));
-      expect(info.app, 'Chrome');
-      expect(info.deviceHint, 'Android Screenshot');
+      expect(info.dateTime, DateTime(2026, 12, 18, 8, 19, 44));
+      expect(info.app, 'YouTube');
+      expect(info.deviceHint, 'Samsung One UI');
+      expect(info.isScreenshot, isTrue);
     });
 
-    test('parses macOS screenshot filename with PM time', () {
-      final info = MetadataParser.parseFilename(
+    test('parses Samsung multi-word, duplicate, and SmartSelect formats', () {
+      final internet = MetadataParser.parseFilename(
+        'Screenshot_20261218_081944_Samsung Internet(1).jpg',
+      );
+      expect(internet.app, 'Samsung Internet');
+      expect(internet.deviceHint, 'Samsung One UI');
+
+      final smart = MetadataParser.parseFilename(
+        'SmartSelect_20261218_091500_Chrome.jpg',
+      );
+      expect(smart.dateTime, DateTime(2026, 12, 18, 9, 15, 0));
+      expect(smart.app, 'Chrome');
+      expect(smart.deviceHint, 'Samsung One UI');
+
+      final customApp = MetadataParser.parseFilename(
+        'Screenshot_20261218_093000_Zemen Bank.jpg',
+      );
+      expect(customApp.app, 'Zemen Bank');
+    });
+
+    test('parses Xiaomi / Redmi / POCO HyperOS package-name format', () {
+      final yt = MetadataParser.parseFilename(
+        'Screenshot_2026-12-18-08-19-44-123_com.google.android.youtube.jpg',
+      );
+      expect(yt.dateTime, DateTime(2026, 12, 18, 8, 19, 44));
+      expect(yt.app, 'YouTube');
+      expect(yt.deviceHint, 'Xiaomi / Redmi / POCO');
+
+      final tiktok = MetadataParser.parseFilename(
+        'Screenshot_2026-12-18-21-04-11-908_com.zhiliaoapp.musically.png',
+      );
+      expect(tiktok.app, 'TikTok');
+    });
+
+    test('parses Huawei/Honor package format & ignores OPPO/Realme hex hashes', () {
+      final huawei = MetadataParser.parseFilename(
+        'Screenshot_20261218_081944_org.telegram.messenger.jpg',
+      );
+      expect(huawei.app, 'Telegram');
+      expect(huawei.deviceHint, 'Huawei / Honor');
+
+      final oppo = MetadataParser.parseFilename(
+        'Screenshot_2026-12-18-08-19-44-12_3f4a5b6c7d8e9f.jpg',
+      );
+      expect(oppo.dateTime, DateTime(2026, 12, 18, 8, 19, 44));
+      expect(oppo.app, isNull);
+      expect(oppo.deviceHint, 'OPPO / Realme / OnePlus');
+    });
+
+    test('parses Vivo, Tecno/Infinix, and macOS/iOS formats', () {
+      final vivo = MetadataParser.parseFilename(
+        'Screenshot_2026_1218_081944.jpg',
+      );
+      expect(vivo.dateTime, DateTime(2026, 12, 18, 8, 19, 44));
+      expect(vivo.deviceHint, 'Vivo / iQOO');
+
+      final tecno = MetadataParser.parseFilename(
+        'Screenshot_20261218-081944_1.png',
+      );
+      expect(tecno.dateTime, DateTime(2026, 12, 18, 8, 19, 44));
+      expect(tecno.isScreenshot, isTrue);
+
+      final mac = MetadataParser.parseFilename(
         'Screenshot 2026-12-25 at 4.05.41 PM_VSCode.png',
       );
-      expect(info.dateTime, DateTime(2026, 12, 25, 16, 5, 41));
-      expect(info.app, 'VS Code');
-      expect(info.deviceHint, 'macOS / Desktop');
+      expect(mac.dateTime, DateTime(2026, 12, 25, 16, 5, 41));
+      expect(mac.app, 'VS Code');
+      expect(mac.deviceHint, 'iOS / macOS');
     });
 
     test('classifies receipts and tickets automatically', () {

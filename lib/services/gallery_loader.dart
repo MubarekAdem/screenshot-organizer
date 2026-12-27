@@ -119,7 +119,8 @@ class GalleryLoader {
     final format = _formatFromMime(asset.mimeType, ext);
 
     final parsed = MetadataParser.parseFilename(filename);
-    final isScreenshot = _detectIsScreenshot(filename, relPath, albumName);
+    final isScreenshot = parsed.isScreenshot ||
+        _detectIsScreenshot(filename, relPath, albumName);
     final sourceApp = parsed.app ?? _inferAppFromAlbum(albumName, relPath);
 
     final created = asset.createDateTime;
@@ -152,7 +153,11 @@ class GalleryLoader {
       hasGps: hasInlineGps,
     );
 
-    final title = _cleanTitle(filename, albumName, isScreenshot);
+    final title = MetadataParser.buildDisplayTitle(
+      filename: filename,
+      sourceApp: sourceApp,
+      isScreenshot: isScreenshot,
+    );
     final raw = <String, String>{
       'MediaStore.ID': asset.id,
       'File.OriginalName': filename,
@@ -163,6 +168,7 @@ class GalleryLoader {
       'Image.Height': '${asset.orientatedHeight} px',
       'Image.Orientation': '${asset.orientation}°',
       'Parser.IsScreenshot': isScreenshot ? 'Yes' : 'No',
+      'Parser.NamingPattern': ?parsed.deviceHint,
       'Parser.DetectedApp': ?sourceApp,
     };
 
@@ -180,11 +186,14 @@ class GalleryLoader {
       category: category,
       location: location,
       sourceApp: sourceApp,
+      deviceModel: parsed.deviceHint,
       orientation: '${asset.orientation}°',
       timezoneLabel: _formatTz(takenAt),
       tags: [
         if (isScreenshot) 'screenshot',
         if (category != ScreenshotCategory.unsorted) category.slug,
+        if (sourceApp != null && sourceApp.isNotEmpty)
+          sourceApp.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-'),
         if (hasInlineGps) 'geotagged',
       ],
       isFavorite: asset.isFavorite,
@@ -194,6 +203,7 @@ class GalleryLoader {
       albumName: albumName,
       relativePath: relPath.isEmpty ? null : relPath,
       isScreenshot: isScreenshot,
+      namingPattern: parsed.deviceHint,
       metadataEnriched: false,
     );
   }
@@ -217,17 +227,22 @@ class GalleryLoader {
     }
   }
 
-  /// Reads full EXIF tags, GPS altitude, device make/model, software, and exact byte size.
+  /// Reads full EXIF tags, embedded URLs, GPS altitude, device make/model, software, and byte size.
   Future<ScreenshotItem> enrichMetadata(ScreenshotItem item) async {
     final asset = item.asset;
     if (asset == null) return item;
 
     try {
+      final resolvedTitle = await asset.titleAsync;
+      final realFilename = resolvedTitle.trim().isNotEmpty
+          ? resolvedTitle.trim()
+          : item.originalFilename;
       final quickGps = item.hasGps ? item.location : await fetchQuickGps(asset);
       final bytes = await asset.originBytes;
       final fileSize = bytes?.length ?? item.fileSizeBytes;
       if (bytes == null || bytes.isEmpty) {
         return item.copyWith(
+          originalFilename: realFilename,
           location: quickGps ?? item.location,
           fileSizeBytes: fileSize,
           metadataEnriched: true,
@@ -236,7 +251,7 @@ class GalleryLoader {
 
       final parsed = await MetadataParser.fromBytes(
         bytes: bytes,
-        filename: item.originalFilename,
+        filename: realFilename,
         fallbackModified: item.takenAt,
       );
 
@@ -249,6 +264,7 @@ class GalleryLoader {
           : (parsed.location ?? quickGps ?? item.location);
 
       return item.copyWith(
+        originalFilename: realFilename,
         takenAt: item.timestampSource == TimestampSource.manual
             ? item.takenAt
             : (parsed.timestampSource == TimestampSource.exifOriginal
@@ -264,11 +280,14 @@ class GalleryLoader {
         width: parsed.width > 0 ? parsed.width : item.width,
         height: parsed.height > 0 ? parsed.height : item.height,
         location: bestLocation,
+        sourceApp: item.sourceApp ?? parsed.sourceApp,
         deviceMake: parsed.deviceMake ?? item.deviceMake,
         deviceModel: parsed.deviceModel ?? item.deviceModel,
         software: parsed.software ?? item.software,
         colorSpace: parsed.colorSpace ?? item.colorSpace,
         orientation: parsed.orientation ?? item.orientation,
+        sourceUrl: parsed.sourceUrl ?? item.sourceUrl,
+        namingPattern: parsed.namingPattern ?? item.namingPattern,
         rawMetadata: mergedRaw,
         metadataEnriched: true,
       );
@@ -308,22 +327,6 @@ class GalleryLoader {
     if (text.contains('screenshot')) return 'Screenshot';
     if (text.contains('download')) return 'Downloads';
     return albumName;
-  }
-
-  static String _cleanTitle(
-    String filename,
-    String? albumName,
-    bool isScreenshot,
-  ) {
-    final dot = filename.lastIndexOf('.');
-    final base = dot > 0 ? filename.substring(0, dot) : filename;
-    final pretty = base
-        .replaceAll(RegExp(r'[_\-]+'), ' ')
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
-    if (pretty.isNotEmpty) return pretty;
-    if (isScreenshot) return 'Screenshot';
-    return albumName ?? 'Photo';
   }
 
   static String _extractExtension(String filename, String? mimeType) {

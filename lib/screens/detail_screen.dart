@@ -445,13 +445,22 @@ class _DetailScreenState extends State<DetailScreen> {
               icon: Icons.devices_outlined,
               rows: [
                 _InfoRow('Device', item.deviceLabel),
+                if (item.namingPattern != null && item.namingPattern!.isNotEmpty)
+                  _InfoRow('Naming format', item.namingPattern!),
                 if (item.albumName != null && item.albumName!.isNotEmpty)
                   _InfoRow('Album', item.albumName!),
                 if (item.relativePath != null && item.relativePath!.isNotEmpty)
                   _InfoRow('Folder', item.relativePath!, mono: true),
                 if (item.software != null) _InfoRow('OS / Software', item.software!),
                 _InfoRow('Source app', item.sourceApp ?? 'Not detected'),
-                _InfoRow('Resolution', '${item.resolutionLabel} (${item.aspectRatioLabel})'),
+                if (item.sourceUrl != null && item.sourceUrl!.isNotEmpty)
+                  _InfoRow('Captured from', item.sourceUrl!, mono: true),
+                _InfoRow(
+                  'Resolution',
+                  item.width > 0 && item.height > 0
+                      ? '${item.resolutionLabel} (${item.aspectRatioLabel} · ${((item.width * item.height) / 1000000).toStringAsFixed(1)} MP)'
+                      : 'Unknown',
+                ),
                 _InfoRow('File size', '${item.formattedSize} (${item.format})'),
                 if (item.colorSpace != null) _InfoRow('Color profile', item.colorSpace!),
                 if (item.orientation != null) _InfoRow('Orientation', item.orientation!),

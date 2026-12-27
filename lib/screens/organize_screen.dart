@@ -3,8 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../models/screenshot_item.dart';
 import '../services/organizer_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/screenshot_artwork.dart';
 
-/// Smart organizer hub: coverage metrics, folders (category / app / device),
+/// Smart organizer hub: coverage metrics, folders (album / app / category / device),
 /// and customizable metadata filename template builder.
 class OrganizeScreen extends StatelessWidget {
   const OrganizeScreen({
@@ -26,7 +27,6 @@ class OrganizeScreen extends StatelessWidget {
     final tpl = controller.template;
     final sampleItem = controller.allItems.isNotEmpty ? controller.allItems.first : null;
     final catCounts = controller.categoryCounts;
-    final appCounts = controller.appCounts;
     final deviceCounts = controller.deviceCounts;
 
     return SingleChildScrollView(
@@ -274,25 +274,61 @@ class OrganizeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 22),
 
-              // By Source App
-              Text('By Source App', style: context.textStyles.titleMedium),
+              // Smart App Folders (auto-created from Samsung / Xiaomi / Huawei / OPPO / Vivo / Tecno / Pixel filenames)
+              Text('App Folders', style: context.textStyles.titleMedium),
+              const SizedBox(height: 4),
+              Text(
+                'Auto-grouped from Samsung, Xiaomi, Huawei, OPPO, Vivo, Tecno & Pixel screenshot names',
+                style: context.textStyles.bodySmall,
+              ),
               const SizedBox(height: 10),
-              if (appCounts.isEmpty)
-                Text('No apps detected yet.', style: context.textStyles.bodySmall)
+              if (controller.groupedByApp.isEmpty)
+                Text('No app folders detected yet.', style: context.textStyles.bodySmall)
               else
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final cols = constraints.maxWidth >= 780
+                        ? 4
+                        : constraints.maxWidth >= 480
+                            ? 3
+                            : 2;
+                    final tileW = (constraints.maxWidth - (cols - 1) * 10) / cols;
+                    return Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        for (final entry in controller.groupedByApp.entries)
+                          SizedBox(
+                            width: tileW,
+                            child: _AppFolderCard(
+                              appName: entry.key,
+                              items: entry.value,
+                              onTap: () => onOpenApp(entry.key),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              const SizedBox(height: 22),
+
+              // Detected Phone Naming Patterns
+              if (controller.namingPatternCounts.isNotEmpty) ...[
+                Text('Detected Phone Formats', style: context.textStyles.titleMedium),
+                const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    for (final entry in appCounts.entries)
-                      ActionChip(
-                        avatar: const Icon(Icons.apps, size: 16),
+                    for (final entry in controller.namingPatternCounts.entries)
+                      Chip(
+                        avatar: Icon(Icons.smartphone_outlined, size: 15, color: tokens.accent),
                         label: Text('${entry.key} (${entry.value})'),
-                        onPressed: () => onOpenApp(entry.key),
                       ),
                   ],
                 ),
-              const SizedBox(height: 22),
+                const SizedBox(height: 22),
+              ],
 
               // By Device
               Text('By Capture Device', style: context.textStyles.titleMedium),
@@ -324,6 +360,86 @@ class OrganizeScreen extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AppFolderCard extends StatelessWidget {
+  const _AppFolderCard({
+    required this.appName,
+    required this.items,
+    required this.onTap,
+  });
+
+  final String appName;
+  final List<ScreenshotItem> items;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final cover = items.first;
+
+    return Material(
+      color: context.colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+        side: BorderSide(color: tokens.cardBorder),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AspectRatio(
+              aspectRatio: 16 / 10,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ScreenshotArtwork(item: cover),
+                  Positioned(
+                    right: 8,
+                    bottom: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.68),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '${items.length}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+              child: Row(
+                children: [
+                  Icon(Icons.folder_rounded, size: 16, color: tokens.accent),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      appName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textStyles.titleSmall?.copyWith(fontSize: 13),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
